@@ -94,7 +94,9 @@ private void OnDraw()                                        // UiBuilder.Draw
 overlay.Dispose();                                           // Dispose
 ```
 
-Every `actions/checkout` that builds the plugin needs `with: submodules: true`. Every type is `internal`.
+Every `actions/checkout` that builds the plugin needs `with: submodules: true`. Every type is `internal`. To keep the
+pin on KosDraw's latest `main`, add the hourly Library pins workflow. It's shared with KosLib: see "Keeping the pin
+current" in [KosLib's README](https://github.com/priestkos/KosLib#using-it-in-a-plugin).
 
 ## Demo
 
