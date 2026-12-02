@@ -30,11 +30,15 @@ polygons, pillars of light, ripples, gleams, pulses, dots and labels drawn **in 
   - **ImGui path** (default): shapes are projected and drawn on ImGui's background draw list. No GPU code. Shapes show
     through walls and terrain.
   - **GPU path** (`overlay.UseGpu = true`, off by default): shapes are drawn with Direct3D 11 into KosDraw's own
-    texture, each pixel tested against the game's depth buffer so scenery in front hides them (or fades them, with
-    `OccludedAlpha`), kept off the game's own UI (`MaskGameUi`), and shown as one image.
-- **Fault breakers**: each part of the GPU path (fills, strokes, depth, UI mask, composite) that fails switches off on
-  its own, is logged once, and its shapes go back to the ImGui path. `overlay.GpuFeatures` and `overlay.LastFault`
-  feed a status line.
+    texture, each pixel tested against the game's depth buffer so scenery in front hides them (or fades them to
+    `OccludedAlpha`, default 0.25), kept off the game's own UI (`MaskGameUi`, default on), and shown as one image.
+- **Fault breakers** (`KosGpuFeature`: `Fills`, `Strokes`, `Depth`, `UiMask`, `Composite`): each part of the GPU path
+  that fails switches off on its own for the life of the overlay and is logged as a warning. Failed fills or strokes go
+  back to the ImGui path; without `Depth` or `UiMask` the GPU path carries on without that test; without `Composite`
+  everything draws with ImGui. The frame a fault happens in is drawn with ImGui. If the device or pipeline can't be
+  created, the GPU path stays off until the plugin reloads. `overlay.GpuFeatures` and `overlay.LastFault` feed a
+  status line, and `overlay.InjectFault(features)` makes the next GPU frame fail inside those parts, for testing.
+- `Draw` is meant for the draw thread only: a call from another thread is ignored and logged once.
 
 ### What it is not meant to do
 
@@ -94,7 +98,8 @@ private void OnDraw()                                        // UiBuilder.Draw
 overlay.Dispose();                                           // Dispose
 ```
 
-Every `actions/checkout` that builds the plugin needs `with: submodules: true`. Every type is `internal`. To keep the
+Every `actions/checkout` that builds the plugin needs `with: submodules: true`. Every type is `internal`.
+StripDeathroll14 uses KosDraw this way. To keep the
 pin on KosDraw's latest `main`, add the hourly Library pins workflow. It's shared with KosLib: see "Keeping the pin
 current" in [KosLib's README](https://github.com/priestkos/KosLib#using-it-in-a-plugin).
 
@@ -103,10 +108,12 @@ current" in [KosLib's README](https://github.com/priestkos/KosLib#using-it-in-a-
 `demo/KosDrawDemo` is a dev-only plugin (never released) for the in-game check. Build it, add
 `demo/KosDrawDemo/bin/Release/KosDrawDemo.dll` as a dev plugin location, enable it, and use `/kosdraw` to toggle the
 **KosDraw demo** window. It draws circle, ring, cone, fan, arc, line and arrow, polygon, dot and text round your
-character (and a cone on your target), each with its own checkbox, plus a **Motion (gleam, ripple, pulse)** toggle off
-by default. `Pillar` is not in the demo. Other switches: outlines instead of fills, line width (1-8 px), the GPU path,
-keeping off the game's UI, alpha behind scenery, depth tolerance (0-2 m), and one button per GPU feature (`Fills`,
-`Strokes`, `Depth`, `UiMask`, `Composite`) to inject a fault, under a GPU features / last fault status line.
+character (and a cone on your target), each with its own checkbox (fan and polygon start off), plus a
+**Motion (gleam, ripple, pulse)** toggle off by default and a **Draw round me** master switch. `Pillar` is not in the
+demo. The window opens when the plugin loads, and Dalamud's open button for the plugin also toggles it. Other
+switches: outlines instead of fills, line width (1-8 px), the GPU path, and, greyed out while the GPU path is off,
+keeping off the game's UI, alpha behind scenery, depth tolerance (0-2 m), a GPU features / last fault status line,
+and one button per GPU feature (`Fills`, `Strokes`, `Depth`, `UiMask`, `Composite`) to inject a fault.
 
 ## Tests
 
